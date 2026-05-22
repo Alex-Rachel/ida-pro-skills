@@ -1,8 +1,3 @@
----
-name: ida-pro-skills
-description: Master-level reverse engineering with IDA Pro via ida-pro-mcp. Use for ANY binary analysis task: reverse engineering, malware analysis, protocol reconstruction, crypto identification, code recovery, C++ class reconstruction, anti-RE bypass, vulnerability research. Triggers on: binary analysis, IDA Pro, decompilation, disassembly, reverse engineering, RE, unpacking, obfuscation, crypto detection, protocol analysis, code recovery, vtable, RTTI, anti-debug, malware, CTF, crackme, serial analysis, keygen, patching.
----
-
 # IDA Pro 逆向工程大师技能
 
 ## 核心原则
