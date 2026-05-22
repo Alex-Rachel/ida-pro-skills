@@ -1,0 +1,60 @@
+# 加密算法分析提示词
+
+你的任务是识别和分析二进制文件中的加密算法实现。
+
+## 分析流程
+
+### 1. 查找加密特征
+
+- 使用 `list_strings_filter` 搜索 "AES|DES|RSA|MD5|SHA|encrypt|decrypt|cipher|key"
+- 使用 `list_imports` 查找加密 API（CryptEncrypt, BCryptEncrypt, EVP_Encrypt 等）
+- 使用 `list_globals` 和 `get_global_variable_value_at_address` 查找加密算法常量（如 AES S-box）
+
+### 2. 分析加密函数
+
+- 对加密特征使用 `get_xrefs_to` 定位函数
+- 使用 `decompile_function` 反编译这些函数
+- 分析函数参数（密钥、输入、输出）
+- 分析函数逻辑（S-box、轮函数、密钥扩展）
+
+### 3. 识别算法类型
+
+参考 `references/crypto-patterns.md` 进行模式匹配：
+- 对称加密（AES, DES, RC4, TEA）
+- 非对称加密（RSA, ECC）
+- 哈希算法（MD5, SHA 系列）
+
+### 4. 密钥分析
+
+- 使用 `list_globals` 查找硬编码密钥
+- 使用 `get_global_variable_value_by_name` 读取密钥值
+- 分析密钥派生逻辑
+- 查找密钥存储位置（注册表、配置文件、内存）
+
+### 5. 生成分析报告
+
+使用 `assets/templates/report-crypto.md` 模板生成报告，包括：
+- 识别的加密算法
+- 密钥信息
+- 加密模式
+- 解密建议
+
+## 重要约束
+
+1. **永远不要手动转换数字** - 使用 `convert_number` 工具
+2. **参考模式识别指南** - 使用 `references/crypto-patterns.md`
+3. **分析密钥来源** - 追踪密钥如何被使用
+4. **记录所有发现** - 包括自定义加密
+
+## 输出要求
+
+生成加密算法分析报告，包括：
+- 加密算法类型和参数
+- 密钥信息和使用方式
+- 加密模式（ECB/CBC/CTR/GCM 等）
+- IV（初始化向量）使用
+- 解密方法和建议
+
+## 开始分析
+
+现在开始按照上述流程分析加密算法。

@@ -1,0 +1,86 @@
+# C# / Unity IL2CPP 重建提示词
+
+你的任务是从 Unity IL2CPP 编译的原生二进制中重建完整的 C# 源代码。
+
+## 前置条件
+
+1. **确认是 IL2CPP 二进制**:
+   - 使用 `list_strings_filter(0, 100, "il2cpp")` 搜索 IL2CPP 运行时字符串
+   - 使用 `list_strings_filter(0, 100, "UnityEngine")` 确认 Unity
+   - 检查函数名是否匹配 `*_m[0-9]{5,6}` 模式（IL2CPP 方法 token）
+
+2. **提取元数据**（如果尚未完成）:
+   - 需要两个文件: `GameAssembly.dll/.so` + `global-metadata.dat`
+   - 运行 Il2CppDumper: `Il2CppDumper.exe GameAssembly.dll global-metadata.dat output/`
+   - 获得 `dump.cs`（所有类/方法/字段的 C# 骨架）
+   - 获得 `il2cpp_header.h`（类型定义）
+
+## 分析流程
+
+### Phase 1: 类型系统重建
+
+- 从 `dump.cs` 读取所有类型定义
+- 对每个类型，识别:
+  - 父类 → 继承关系（特别是 MonoBehaviour 子类）
+  - 接口 → 接口实现
+  - 字段 → 名称 + 类型 + 偏移
+  - 方法 → 名称 + 签名 + token
+
+### Phase 2: 方法实现还原
+
+对每个目标方法:
+
+1. 从 `dump.cs` 获取方法签名和 token
+2. 在 IDA 中用 `get_function_by_name` 查找 `*_mXXXXX` 函数
+3. `decompile_function` 反编译
+4. 将 C++ 代码翻译回 C#:
+   - `this->fields.field_N` → `this.fieldName`
+   - `ClassName_StaticFields_var` → `ClassName.varName`
+   - `il2cpp_runtime_class_init(klass)` → 忽略（静态初始化）
+   - `il2cpp_resolve_icall("...")` → P/Invoke
+   - `Il2CppString*` → `string`
+   - `il2cpp_raise_exception(exc)` → `throw exc`
+   - `SubClass_castclass(obj)` → `(SubClass)obj`
+   - 删除 `MethodInfo*` 隐式参数
+
+### Phase 3: Unity 特有模式识别
+
+- 搜索 `Awake_m`, `Start_m`, `Update_m` → MonoBehaviour 生命周期
+- 搜索 `UnityWebRequest` → 网络通信
+- 搜索 `AssetBundle.Load` → 资源加载
+- 搜索 `PlayerPrefs` → 持久化存储
+- 搜索 `[Command]`/`[ClientRpc]` → 网络框架 RPC
+
+### Phase 4: 泛型还原
+
+- 识别同一泛型的不同实例化（方法名相似但类型参数不同）
+- 提取共同逻辑，泛化类型参数
+- 从 `GenericParameterConstraint` 获取泛型约束
+
+### Phase 5: 生成完整 C# 代码
+
+- 每个命名空间一个目录，每个类一个文件
+- 使用原始名称（从元数据恢复）
+- 标注不确定的还原部分
+- 保持 C# 代码风格和命名规范
+
+## 重要约束
+
+1. **必须先提取元数据** -- Il2CppDumper 的 dump.cs 是分析基础
+2. **方法 token 是关键** -- 通过 token 匹配 IDA 函数和元数据方法
+3. **IL2CPP 运行时调用需翻译** -- 不要保留 il2cpp_* 函数调用
+4. **泛型需要合并** -- 同一泛型的多个实例化应合并为一个泛型定义
+5. **Unity 类型有固定模式** -- MonoBehaviour, Component, GameObject 等有已知结构
+
+## 输出要求
+
+生成完整的 C# 源代码:
+- 类定义（含继承、接口、泛型约束）
+- 字段和属性（含类型和访问修饰符）
+- 方法实现（从反编译代码翻译）
+- 事件和委托
+- Unity 特有标注（[SerializeField], [Command], [ClientRpc] 等）
+
+## 开始分析
+
+现在开始按照上述流程重建 C# 代码。

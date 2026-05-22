@@ -1,0 +1,68 @@
+# C++ 类层次重建提示词
+
+你的任务是从编译后的 C++ 二进制中重建类层次结构。
+
+## 分析流程
+
+### 1. VTable 识别
+
+- 使用 `list_globals_filter(0, 200, "vftable")` 查找已识别的 vtable
+- 在 .rdata/.data 段中搜索连续的函数指针数组（候选 vtable）
+- 对每个候选 vtable:
+  - 使用 `get_xrefs_to(vtable_addr)` 查找引用（构造函数中应有 this->vptr = &vtable）
+  - 验证: 引用位置应有 `mov [reg], vtable_addr` 模式
+
+### 2. RTTI 分析
+
+- 使用 `list_strings_filter(0, 200, ".?AV")` 搜索 MSVC RTTI 类名
+- 使用 `list_strings_filter(0, 200, "type_info")` 搜索 type_info 符号
+- 对每个 RTTI 字符串:
+  - 使用 `get_xrefs_to` 追踪: string → type_info → CompleteObjectLocator → vtable
+  - 解析类名: .?AVClassName@@ → ClassName
+  - 从 ClassHierarchyDescriptor 获取基类列表
+
+- GCC/Clang:
+  - 使用 `list_globals_filter(0, 200, "_ZTI")` 搜索 typeinfo 符号
+  - 使用 `list_globals_filter(0, 200, "_ZTV")` 搜索 vtable 符号
+  - 解析 mangled 名: _ZTI7Derived → typeinfo for "Derived"
+
+### 3. 类层次重建
+
+- 从 RTTI 或 vtable 布局推断继承关系:
+  - 子类 vtable 前几项与父类 vtable 相同（覆盖的虚函数除外）
+  - 子类 vtable 可能在父类 vtable 之后追加新虚函数
+- 多重继承: 对象有多个 vptr，指向不同的 vtable
+- Thunk 识别: `sub rcx, offset; jmp real_func` 或 `add rax, offset; jmp real_func`
+
+### 4. 对象布局重建
+
+- 从构造函数和成员函数收集 `this + offset` 访问模式
+- 确定字段大小和类型
+- 使用 `declare_c_type` 定义结构体
+- 使用 `set_local_variable_type` 应用类型到 this 参数
+
+### 5. 命名和注释
+
+- 重命名虚函数: `ClassName_v_funcName`
+- 重命名构造函数: `ClassName_ctor`
+- 重命名析构函数: `ClassName_dtor`
+- 使用 `set_comment` 标注继承关系和成员用途
+
+## 重要约束
+
+1. **VTable 在 .rdata** -- 不要在代码段搜索 vtable
+2. **RTTI 可能被剥离** -- 没有 RTTI 时，从 vtable 布局推断继承
+3. **Thunk 需要识别** -- 多重继承的 thunk 调整 this 指针
+4. **STL 容器有固定布局** -- std::string, std::vector, std::map 等可按已知布局识别
+
+## 输出要求
+
+生成 C++ 类层次报告:
+- 类列表及其继承关系
+- 每个类的成员变量和虚函数
+- 对象内存布局图
+- VTable 布局
+
+## 开始分析
+
+现在开始按照上述流程重建 C++ 类层次。

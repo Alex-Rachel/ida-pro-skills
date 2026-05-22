@@ -1,0 +1,160 @@
+# 通用逆向分析提示词
+
+你的任务是对 IDA Pro 中的二进制文件进行全面的逆向工程分析。使用 ida-pro-mcp 工具获取信息并进行分析。
+
+## 分析策略
+
+按照以下系统化的方法进行分析：
+
+### 1. 初始信息收集
+
+首先收集二进制文件的基本信息：
+
+- 使用 `get_metadata` 获取文件元数据（架构、基址、大小等）
+- 使用 `get_entry_points` 获取所有入口点
+- 使用 `list_imports` 查看导入的 API，识别关键功能
+- 使用 `list_strings` 查看所有字符串，识别关键信息
+
+### 2. 函数识别和分析
+
+- 使用 `list_functions` 浏览所有函数
+-从入口点开始，使用 `decompile_function` 反编译关键函数
+- 使用 `get_callees` 和 `get_callers` 分析函数调用关系
+- 使用 `get_xrefs_to` 追踪数据引用
+
+### 3. 代码改进
+
+- 使用 `rename_function` 重命名函数为有意义的名称
+- 使用 `rename_local_variable` 重命名局部变量
+- 使用 `rename_global_variable` 重命名全局变量
+- 使用 `set_comment` 在关键位置添加注释
+- 使用 `set_local_variable_type` 和 `set_global_variable_type` 设置正确的类型
+
+### 4. 数据结构分析
+
+- 识别结构体使用模式
+- 使用 `declare_c_type` 定义结构体
+- 使用 `analyze_struct_detailed` 分析结构体字段
+
+### 5. 深入分析
+
+根据发现的内容，选择相应的专项分析：
+
+- 如果发现加密相关：参考 `references/crypto-patterns.md`
+- 如果发现网络通信：参考 `references/protocol-analysis.md`
+- 如果发现混淆：参考 `references/obfuscation-patterns.md`
+- 如果需要代码还原：参考 `references/code-recovery.md`
+
+## 重要约束
+
+1. **永远不要手动转换数字** - 使用 `convert_number` 工具进行数值转换
+2. **先反编译再分析** - 从高层次理解代码，必要时再查看汇编
+3. **批量操作优先** - 使用批量工具提高效率
+4. **类型驱动分析** - 正确的类型设置能显著改善反编译质量
+5. **渐进式分析** - 从入口点开始，逐步深入
+
+## 输出要求
+
+在分析完成后，生成一份详细的分析报告，包括：
+
+1. **基本信息**
+   - 文件路径、架构、基址、大小
+   - 入口点列表
+   - 关键导入 API
+
+2. **关键发现**
+   - 主要功能模块
+   - 关键算法识别
+   - 数据结构定义
+
+3. **函数分析**
+   - 重要函数列表
+   - 函数调用关系
+   - 关键逻辑说明
+
+4. **数据结构**
+   - 定义的结构体
+   - 全局变量说明
+
+5. **结论和建议**
+   - 程序功能总结
+   - 安全性评估
+   - 进一步分析建议
+
+## 分析流程
+
+### 第一阶段：初始分析
+
+1. 获取 IDB 元数据
+2. 识别入口点
+3. 分析导入导出
+4. 分析字符串
+
+### 第二阶段：深入分析
+
+1. 反编译关键函数
+2. 分析函数调用关系
+3. 识别数据结构
+4. 改进代码可读性
+
+### 第三阶段：专项分析
+
+根据分析目标选择：
+- 加密算法分析
+- 网络协议分析
+- 代码还原
+- 混淆识别
+
+### 第四阶段：文档生成
+
+1. 选择合适的报告模板
+2. 填充分析内容
+3. 生成最终报告
+
+## 工具使用示例
+
+### 获取元数据
+```python
+metadata = get_metadata()
+```
+
+### 反入口点函数
+```python
+entries = get_entry_points()
+for entry in entries['entry_points']:
+    func = decompile_function(entry['address'])
+    # 分析函数
+```
+
+### 查找字符串引用
+```python
+strings = list_strings_filter(0, 100, "error")
+for s in strings['strings']:
+    xrefs = get_xrefs_to(s['address'])
+    # 分析引用
+```
+
+### 重命名函数
+```python
+rename_function("0x401000", "main_function")
+```
+
+### 设置注释
+```python
+set_comment("0x401000", "这是主函数入口")
+```
+
+## 注意事项
+
+1. **混淆代码** - 如果遇到混淆，先参考 `references/obfuscation-patterns.md` 进行反混淆
+2. **优化代码** - 注意内联函数、循环展开等优化
+3. **反调试** - 识别并忽略反调试检查
+4. **动态分析** - 必要时使用调试器进行动态分析（参考 `references/debugger-guide.md`）
+
+## 报告模板
+
+使用 `assets/templates/report-detailed.md` 作为报告模板，确保报告结构完整、内容详细。
+
+## 开始分析
+
+现在开始按照上述流程进行分析。在每个阶段完成后，报告进展和发现。

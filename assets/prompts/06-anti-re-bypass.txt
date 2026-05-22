@@ -1,0 +1,67 @@
+# 反逆向技术检测与绕过提示词
+
+你的任务是检测二进制文件中的反逆向技术并制定绕过策略。
+
+## 分析流程
+
+### 1. 反调试检测
+
+- 使用 `list_imports` 搜索以下 API:
+  - `IsDebuggerPresent`, `CheckRemoteDebuggerPresent`
+  - `NtQueryInformationProcess` (ProcessDebugPort=7, ProcessDebugObjectHandle=30, ProcessDebugFlags=31)
+  - `OutputDebugString`, `GetTickCount`, `QueryPerformanceCounter`
+  - `NtSetInformationThread` (ThreadHideFromDebugger=17)
+  - `FindWindow` (搜索调试器窗口)
+  - `SetUnhandledExceptionFilter`
+
+- 搜索内联 PEB 访问:
+  - x86: `64 A1 30 00 00 00` (mov eax, fs:[30h])
+  - x64: `65 48 8B 04 25 60 00 00 00` (mov rax, gs:[60h])
+
+- 搜索 `rdtsc` 时序检测和 `INT 2D` 异常检测
+
+### 2. 反虚拟机检测
+
+- 搜索 `CPUID` 指令（leaf 1 bit 31 = hypervisor flag）
+- 搜索 VM 工具相关字符串: "VMware", "VirtualBox", "Xen", "QEMU"
+- 搜索 VM 工具注册表路径: `SOFTWARE\VMware`, `SOFTWARE\Oracle\VirtualBox`
+
+### 3. 加壳检测
+
+- 使用 `get_metadata` 检查段信息
+- 使用 `get_entry_points` 检查入口点位置
+- 使用 `list_imports(0, 20)` 检查导入数量（极少 = 可能加壳）
+- 使用 `disassemble_function(ep)` 查看入口点代码模式
+- 常见壳段名: UPX0/UPX1, .vmp0/.vmp1, .themida, .aspack
+
+### 4. TLS 回调检测
+
+- 检查 PE 头 TLS 数据目录（第10个数据目录）
+- 读取 AddressOfCallBacks 获取回调函数列表
+- 反编译每个 TLS 回调函数
+
+### 5. SEH/VEH 检测
+
+- 搜索 `AddVectoredExceptionHandler`, `AddVectoredContinueHandler`
+- 搜索 SEH 安装模式: `push handler; push fs:[0]; mov fs:[0], esp`
+- 搜索 `__except_handler3`, `__except_handler4`
+
+### 6. 绕过策略
+
+对每个发现的反逆向技术:
+1. 记录位置和类型
+2. 制定绕过方案（NOP 调用 / 修改返回值 / 补充 artifact）
+3. 使用 `set_comment` 在检测位置标注绕过方法
+4. 使用 `patch_address_assembles` 应用绕过补丁（如需要）
+
+## 输出要求
+
+生成反逆向分析报告:
+- 检测到的所有反逆向技术列表
+- 每项技术的位置、类型、绕过方法
+- 建议的补丁方案
+- 绕过后的分析建议
+
+## 开始分析
+
+现在开始按照上述流程检测反逆向技术。
